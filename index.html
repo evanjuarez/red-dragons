@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wrexham — Playoff Qualification Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;500;700;800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:    #1a0708;
+    --paper:  #f4ece1;
+    --red:    #c8102e;
+    --gold:   #e8c547;
+    --line:   rgba(255,255,255,0.14);
+    --grid:   rgba(232,197,71,0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  body {
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      radial-gradient(ellipse at top, rgba(200,16,46,0.18), transparent 60%);
+    background-size: 48px 48px, 48px 48px, 100% 100%;
+  }
+
+  body::after {
+    content: ""; position: fixed; inset: 0;
+    pointer-events: none; z-index: 100; opacity: 0.05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* ── HEADER ── */
+  .top-bar {
+    border-bottom: 2px solid var(--paper);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .top-bar .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 0.06em;
+  }
+  .top-bar .meta { display: flex; gap: 24px; opacity: 0.75; }
+  .live { display: inline-flex; align-items: center; gap: 8px; }
+  .pulse {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(232,197,71,0.7); }
+    70%  { box-shadow: 0 0 0 10px rgba(232,197,71,0); }
+    100% { box-shadow: 0 0 0 0 rgba(232,197,71,0); }
+  }
+
+  /* ── STATUS BANNER ── */
+  .status-banner {
+    margin: 12px 32px; padding: 10px 16px;
+    font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+    border: 1px solid var(--line); background: rgba(0,0,0,0.25); display: none;
+  }
+  .status-banner.show { display: block; }
+  .status-banner.err  { border-color: #c8442a; color: #fca99a; }
+
+  /* ── MAIN WRAP ── */
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 36px 32px 80px; }
+
+  /* ── MAST ── */
+  .mast {
+    display: grid; grid-template-columns: 1.1fr 0.9fr;
+    gap: 32px; align-items: end;
+    margin-bottom: 36px; padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    font-size: 9px; letter-spacing: 0.38em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 8px; display: block;
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 9vw, 130px);
+    line-height: 0.86; letter-spacing: -0.01em;
+  }
+  h1 .sub {
+    display: block; font-family: 'Fraunces', serif;
+    font-style: italic; font-weight: 900; font-size: 0.58em;
+    color: var(--gold); letter-spacing: -0.02em; line-height: 1.1;
+  }
+  .desc {
+    font-size: 13px; line-height: 1.6; opacity: 0.8;
+    border-left: 2px solid var(--gold); padding-left: 16px;
+  }
+  .desc strong { color: var(--paper); }
+
+  /* ── HERO ── */
+  .hero {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: rgba(200,16,46,0.15);
+    border: 1px solid var(--line);
+    margin-bottom: 36px; position: relative;
+  }
+  .hero::before {
+    content: "MARKET-IMPLIED PROBABILITY";
+    position: absolute; top: -8px; left: 20px;
+    background: var(--ink); padding: 0 10px;
+    font-size: 9px; letter-spacing: 0.3em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .hero-num {
+    padding: 48px 40px 32px;
+    border-right: 1px solid var(--line);
+  }
+  .hero-num .lbl {
+    font-size: 10px; letter-spacing: 0.3em;
+    text-transform: uppercase; opacity: 0.6; margin-bottom: 6px;
+  }
+  .big-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(100px, 16vw, 200px);
+    line-height: 0.86; font-variant-numeric: tabular-nums;
+  }
+  .big-pct .pct {
+    font-size: 0.42em; font-family: 'Fraunces', serif;
+    font-weight: 900; font-style: italic;
+    color: var(--gold); vertical-align: top; margin-left: 4px;
+  }
+  .hero-meta {
+    display: flex; gap: 18px; margin-top: 12px;
+    font-size: 11px; flex-wrap: wrap;
+  }
+  .up   { color: #6ee7b7; }
+  .down { color: #fb7185; }
+  .flat { opacity: 0.55; }
+  .hero-side {
+    padding: 36px 36px 28px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .statement {
+    font-family: 'Fraunces', serif;
+    font-size: 18px; line-height: 1.45; font-weight: 400;
+  }
+  .statement em { color: var(--gold); font-style: italic; font-weight: 700; }
+  .statement .pct-inline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.25em; font-style: normal; color: var(--gold);
+  }
+  .src {
+    font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+    opacity: 0.5; border-top: 1px dashed var(--line); padding-top: 10px;
+    margin-top: auto;
+  }
+  .src a { color: var(--gold); text-decoration: none; }
+
+  /* ── SECTION HEADS ── */
+  .sec-head {
+    display: flex; align-items: baseline; gap: 12px;
+    margin: 32px 0 14px;
+  }
+  .sec-head .num {
+    font-family: 'Fraunces', serif; font-style: italic;
+    font-weight: 900; font-size: 13px; color: var(--gold);
+  }
+  .sec-head h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 0.04em; font-weight: 400;
+  }
+  .sec-head .rule { flex: 1; height: 1px; background: var(--line); }
+
+  /* ── THREE MATCH CARDS ── */
+  .match-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 14px; margin-bottom: 8px;
+  }
+  .match-card {
+    border: 1px solid var(--line);
+    background: rgba(0,0,0,0.2); padding: 16px 18px;
+  }
+  .match-card-head {
+    font-size: 9px; letter-spacing: 0.28em;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+  }
+  .match-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 0.02em; margin-bottom: 10px;
+  }
+  .match-title .v {
+    font-family: 'Fraunces', serif; font-weight: 900;
+    font-style: italic; font-size: 0.8em; color: var(--red); margin: 0 4px;
+  }
+  .match-wdl { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .wdl-item { display: flex; flex-direction: column; gap: 3px; }
+  .wdl-label {
+    font-size: 9px; letter-spacing: 0.2em;
+    text-transform: uppercase; opacity: 0.55;
+  }
+  .wdl-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums;
+  }
+
+  /* ── LEGS ── */
+  .legs { display: flex; flex-direction: column; gap: 12px; }
+  .leg {
+    border: 1px solid var(--line);
+    background: rgba(0,0,0,0.2); padding: 16px 18px;
+  }
+  .leg.result {
+    border-color: rgba(255,255,255,0.3);
+    background: rgba(232,197,71,0.07);
+  }
+  .leg-head {
+    display: flex; justify-content: space-between;
+    align-items: baseline; gap: 8px; margin-bottom: 6px;
+  }
+  .leg-tag {
+    font-size: 9px; letter-spacing: 0.28em;
+    text-transform: uppercase; opacity: 0.65;
+  }
+  .leg-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; line-height: 1;
+    color: var(--gold); font-variant-numeric: tabular-nums;
+  }
+  .leg-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 0.02em; margin-bottom: 8px;
+  }
+  .leg-label .v {
+    font-family: 'Fraunces', serif; font-weight: 900;
+    font-style: italic; font-size: 0.8em; color: var(--gold); margin: 0 4px;
+  }
+  .leg-bar {
+    height: 5px; background: rgba(255,255,255,0.07);
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .leg-bar > span {
+    display: block; height: 100%; width: 0%;
+    background: var(--gold);
+    transition: width 0.6s cubic-bezier(.2,.7,.2,1);
+  }
+  .leg-note { font-size: 10px; line-height: 1.4; opacity: 0.55; }
+
+  /* ── FIXTURES ── */
+  .fixtures {
+    border: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(3,1fr);
+  }
+  .fix {
+    padding: 14px 18px;
+    border-right: 1px solid var(--line);
+  }
+  .fix:last-child { border-right: none; }
+  .fix-when {
+    font-size: 9px; letter-spacing: 0.26em;
+    text-transform: uppercase; opacity: 0.55; margin-bottom: 5px;
+  }
+  .fix-match {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 0.02em;
+  }
+  .fix-match .v {
+    font-family: 'Fraunces', serif; font-weight: 900;
+    font-style: italic; font-size: 0.8em; color: var(--gold); margin: 0 4px;
+  }
+  .fix-ctx { font-size: 11px; opacity: 0.65; margin-top: 5px; line-height: 1.4; }
+
+  /* ── FOOTER ── */
+  .bot-bar {
+    margin-top: 48px; padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.45;
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width: 860px) {
+    .wrap { padding: 24px 18px 60px; }
+    .mast { grid-template-columns: 1fr; gap: 20px; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-num { border-right: none; border-bottom: 1px solid var(--line); padding: 40px 24px 24px; }
+    .hero-side { padding: 24px; }
+    .match-cards, .fixtures { grid-template-columns: 1fr; }
+    .fix { border-right: none; border-bottom: 1px solid var(--line); }
+    .fix:last-child { border-bottom: none; }
+    .top-bar { padding: 12px 18px; font-size: 9px; }
+    .top-bar .meta { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <span class="title">Wrexham AFC · Championship Final Day · 02 May 2026</span>
+  <div class="meta">
+    <span id="last-updated">—</span>
+    <span class="live"><span class="pulse"></span> Live · Kalshi</span>
+  </div>
+</header>
+
+<div id="status" class="status-banner"></div>
+
+<div class="wrap">
+
+  <!-- MAST -->
+  <section class="mast">
+    <div>
+      <span class="kicker">Tracker / Championship Playoff Qualification · 6th Place</span>
+      <h1>
+        Will the<br/>
+        <span class="sub">Red Dragons</span><br/>
+        Make It?
+      </h1>
+    </div>
+    <p class="desc">
+      Wrexham sit 6th on <strong>70 pts</strong>, level with Hull (+3 GD) and one point above
+      Derby (+9 GD). All three play simultaneously at 12:30 BST. To reach the playoffs,
+      Wrexham must finish above <strong>both</strong> rivals — on points, then goal difference,
+      then goals scored. This page combines live Kalshi match odds with a Poisson goal model
+      to estimate Wrexham's probability, refreshed every 15 seconds.
+    </p>
+  </section>
+
+  <!-- HERO -->
+  <section class="hero" aria-label="Wrexham playoff probability">
+    <div class="hero-num">
+      <div class="lbl">Wrexham · Playoff Qualification · Estimated Probability</div>
+      <div class="big-pct" id="big-pct">— <span class="pct">%</span></div>
+      <div class="hero-meta">
+        <span id="delta" class="flat">Δ since load: —</span>
+        <span id="raw" class="flat">Awaiting all three legs</span>
+      </div>
+    </div>
+    <div class="hero-side">
+      <p class="statement" id="statement">Fetching live odds…</p>
+      <div class="src">
+        Source · <a href="https://kalshi.com/category/sports/soccer/efl-championship/game" target="_blank" rel="noopener">Kalshi — EFL Championship match markets ↗</a>
+        · GD model: Poisson (market-implied λ)
+      </div>
+    </div>
+  </section>
+
+  <!-- THREE MATCH CARDS -->
+  <div class="sec-head"><span class="num">01 /</span><h2>Three Live Markets</h2><span class="rule"></span></div>
+  <div class="match-cards">
+    <div class="match-card">
+      <div class="match-card-head">Leg 1 · Wrexham</div>
+      <div class="match-title">Wrexham <span class="v">v</span> Middlesbrough</div>
+      <div class="match-wdl">
+        <div class="wdl-item"><span class="wdl-label">Win</span><span class="wdl-val" id="w-win">—</span></div>
+        <div class="wdl-item"><span class="wdl-label">Draw</span><span class="wdl-val" id="w-draw">—</span></div>
+        <div class="wdl-item"><span class="wdl-label">Loss</span><span class="wdl-val" id="w-loss">—</span></div>
+      </div>
+    </div>
+    <div class="match-card">
+      <div class="match-card-head">Leg 2 · Hull City</div>
+      <div class="match-title">Hull City <span class="v">v</span> Norwich</div>
+      <div class="match-wdl">
+        <div class="wdl-item"><span class="wdl-label">Win</span><span class="wdl-val" id="h-win">—</span></div>
+        <div class="wdl-item"><span class="wdl-label">Draw</span><span class="wdl-val" id="h-draw">—</span></div>
+        <div class="wdl-item"><span class="wdl-label">Loss</span><span class="wdl-val" id="h-loss">—</span></div>
+      </div>
+    </div>
+    <div class="match-card">
+      <div class="match-card-head">Leg 3 · Derby County</div>
+      <div class="match-title">Derby <span class="v">v</span> Sheffield Utd</div>
+      <div class="match-wdl">
+        <div class="wdl-item"><span class="wdl-label">Win</span><span class="wdl-val" id="d-win">—</span></div>
+        <div class="wdl-item"><span class="wdl-label">Draw</span><span class="wdl-val" id="d-draw">—</span></div>
+        <div class="wdl-item"><span class="wdl-label">Loss</span><span class="wdl-val" id="d-loss">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAIR COMPARISON LEGS -->
+  <div class="sec-head"><span class="num">02 /</span><h2>Must Finish Above Both</h2><span class="rule"></span></div>
+  <div class="legs">
+    <div class="leg">
+      <div class="leg-head">
+        <span class="leg-tag">vs Hull · Same points, Wrexham +1 GD</span>
+        <span class="leg-pct" id="vs-hul-pct">—</span>
+      </div>
+      <div class="leg-label">P(Wrexham finishes above Hull)</div>
+      <div class="leg-bar"><span id="vs-hul-bar"></span></div>
+      <div class="leg-note">Hull win the H2H tiebreak if everything else is level — so Wrexham need to win the GD comparison.</div>
+    </div>
+    <div class="leg">
+      <div class="leg-head">
+        <span class="leg-tag">vs Derby · Wrexham +1 pt, Derby +5 GD</span>
+        <span class="leg-pct" id="vs-der-pct">—</span>
+      </div>
+      <div class="leg-label">P(Wrexham finishes above Derby)</div>
+      <div class="leg-bar"><span id="vs-der-bar"></span></div>
+      <div class="leg-note">Derby's GD cushion is dangerous if both teams draw or lose — a Derby win puts them level on points with Wrexham.</div>
+    </div>
+    <div class="leg result">
+      <div class="leg-head">
+        <span class="leg-tag">Combined · P(above Hull) × P(above Derby)</span>
+        <span class="leg-pct" id="combined-pct">—</span>
+      </div>
+      <div class="leg-label">Wrexham In The Playoffs</div>
+      <div class="leg-bar"><span id="combined-bar"></span></div>
+      <div class="leg-note">W/D/L from live Kalshi markets · GD tiebreaks via Poisson goal model (λ back-solved from market prices) · three matches treated as independent.</div>
+    </div>
+  </div>
+
+  <!-- FIXTURES -->
+  <div class="sec-head"><span class="num">03 /</span><h2>Three Games. Same Kick-off.</h2><span class="rule"></span></div>
+  <div class="fixtures">
+    <div class="fix">
+      <div class="fix-when">Sat 12:30 · STōK Cae Ras</div>
+      <div class="fix-match">Wrexham <span class="v">v</span> Middlesbrough</div>
+      <div class="fix-ctx">Boro still in the auto-promotion race — will come hard. Toughest of the three fixture draws by some distance.</div>
+    </div>
+    <div class="fix">
+      <div class="fix-when">Sat 12:30 · MKM Stadium</div>
+      <div class="fix-match">Hull City <span class="v">v</span> Norwich</div>
+      <div class="fix-ctx">Hull winless in their last six. Norwich are the form team outside the top six — Tigers have the hardest run-in.</div>
+    </div>
+    <div class="fix">
+      <div class="fix-when">Sat 12:30 · Pride Park</div>
+      <div class="fix-match">Derby <span class="v">v</span> Sheffield Utd</div>
+      <div class="fix-ctx">Easiest of the three on paper — Sheffield United 15th with nothing to play for. Derby are the favourites here.</div>
+    </div>
+  </div>
+
+  <footer class="bot-bar">
+    <span>Data: Kalshi public API · Proxy: Cloudflare Worker · Refreshes every 15s</span>
+    <span>Not financial advice · No affiliation with Wrexham AFC</span>
+  </footer>
+
+</div><!-- /wrap -->
+
+<script>
+(() => {
+  // ── CONFIG ───────────────────────────────────────────────────────────
+  const PROXY  = "https://efl-updates.evanjuarez77.workers.dev";
+  const SERIES = "KXEFLCHAMPIONSHIPGAME";
+  const POLL_MS = 15000;
+  const TODAY_TS = Math.floor(new Date().setHours(0,0,0,0) / 1000);
+
+  // ── PRE-MATCH STANDINGS ──────────────────────────────────────────────
+  const WREX = { pts: 70, gd: +4, gs: 67 };
+  const HUL  = { pts: 70, gd: +3, gs: 68 };
+  const DER  = { pts: 69, gd: +9, gs: 66 };
+
+  // ── HELPERS ──────────────────────────────────────────────────────────
+  const $   = id => document.getElementById(id);
+  const pct = p  => p === null ? "—" : `${(p*100).toFixed(p>0.99||p<0.01?1:0)}%`;
+
+  let firstProb = null;
+
+  function setStatus(msg, isErr = false) {
+    const el = $("status");
+    if (!msg) { el.classList.remove("show"); return; }
+    el.textContent = msg;
+    el.classList.add("show");
+    el.classList.toggle("err", isErr);
+  }
+
+  function setBar(id, p) {
+    const el = $(id);
+    if (el) el.style.width = p === null ? "0%" : `${Math.max(2, p*100)}%`;
+  }
+
+  function probWord(p) {
+    if (p === null) return "—";
+    return p >= 0.85 ? "extremely likely" : p >= 0.60 ? "likely" :
+           p >= 0.40 ? "a coin-flip"      : p >= 0.20 ? "an outside chance" :
+           p >= 0.05 ? "a long shot"      : "vanishingly unlikely";
+  }
+
+  // ── KALSHI PARSING ───────────────────────────────────────────────────
+  function mid(m) {
+    const r = (m.result || "").toLowerCase();
+    if (r === "yes") return 1.0;
+    if (r === "no")  return 0.0;
+    const bid = parseFloat(m.yes_bid_dollars);
+    const ask = parseFloat(m.yes_ask_dollars);
+    const lst = parseFloat(m.last_price_dollars);
+    const bidOk = Number.isFinite(bid) && bid >= 0;
+    const askOk = Number.isFinite(ask) && ask > 0 && ask <= 1;
+    if (bidOk && askOk && ask >= bid) return (bid + ask) / 2;
+    if (Number.isFinite(lst) && lst > 0) return lst;
+    if (askOk) return ask;
+    if (bidOk) return bid;
+    return null;
+  }
+
+  function byEvent(markets) {
+    const map = new Map();
+    for (const m of markets) {
+      if (!map.has(m.event_ticker)) map.set(m.event_ticker, []);
+      map.get(m.event_ticker).push(m);
+    }
+    return map;
+  }
+
+  function findGame(groups, kA, kB) {
+    for (const [, cs] of groups) {
+      const blob = cs.map(c =>
+        `${c.title||""} ${c.yes_sub_title||""} ${c.no_sub_title||""}`
+      ).join(" ").toLowerCase();
+      if (kA.some(k => blob.includes(k)) && kB.some(k => blob.includes(k)))
+        return cs;
+    }
+    return null;
+  }
+
+  function wdl(contracts, teamKeys) {
+    if (!contracts) return null;
+    let win = null, draw = null, loss = null;
+    for (const c of contracts) {
+      const yes = (c.yes_sub_title || "").toLowerCase();
+      const p = mid(c);
+      if (p === null) continue;
+      if (/draw/i.test(yes))                         draw = p;
+      else if (teamKeys.some(k => yes.includes(k)))  win  = p;
+      else                                            loss = p;
+    }
+    if (win !== null && draw === null && loss !== null) draw = Math.max(0, 1-win-loss);
+    if (win !== null && draw !== null && loss === null) loss = Math.max(0, 1-win-draw);
+    if (win === null || draw === null || loss === null) return null;
+    const s = win + draw + loss;
+    if (s <= 0) return null;
+    return { win: win/s, draw: draw/s, loss: loss/s };
+  }
+
+  // ── POISSON λ INVERSION ─────────────────────────────────────────────
+  const MAX_G = 8;
+
+  function poisPMF(lam, k) {
+    let p = Math.exp(-lam);
+    for (let i = 1; i <= k; i++) p *= lam / i;
+    return p;
+  }
+
+  function theoreticalWDL(lh, la) {
+    let w = 0, d = 0, l = 0;
+    for (let i = 0; i <= MAX_G; i++)
+      for (let j = 0; j <= MAX_G; j++) {
+        const p = poisPMF(lh,i) * poisPMF(la,j);
+        if (i > j) w += p; else if (i === j) d += p; else l += p;
+      }
+    return { win:w, draw:d, loss:l };
+  }
+
+  function invertWDL(pW, pD, pL) {
+    let bestErr = Infinity, bLh = 1.4, bLa = 1.0;
+    for (let lh = 0.3; lh <= 3.5; lh += 0.15)
+      for (let la = 0.3; la <= 3.5; la += 0.15) {
+        const t = theoreticalWDL(lh, la);
+        const e = (t.win-pW)**2 + (t.draw-pD)**2 + (t.loss-pL)**2;
+        if (e < bestErr) { bestErr = e; bLh = lh; bLa = la; }
+      }
+    for (let lh = bLh-0.15; lh <= bLh+0.15; lh += 0.02)
+      for (let la = bLa-0.15; la <= bLa+0.15; la += 0.02) {
+        if (lh <= 0 || la <= 0) continue;
+        const t = theoreticalWDL(lh, la);
+        const e = (t.win-pW)**2 + (t.draw-pD)**2 + (t.loss-pL)**2;
+        if (e < bestErr) { bestErr = e; bLh = lh; bLa = la; }
+      }
+    return { home: bLh, away: bLa };
+  }
+
+  // ── GD MODEL ────────────────────────────────────────────────────────
+  function gdDist(lams) {
+    const dist = new Map();
+    for (let i = 0; i <= MAX_G; i++)
+      for (let j = 0; j <= MAX_G; j++) {
+        const d = i-j, p = poisPMF(lams.home,i) * poisPMF(lams.away,j);
+        dist.set(d, (dist.get(d)||0) + p);
+      }
+    return dist;
+  }
+
+  function condGDDist(dist, result) {
+    const out = new Map(); let tot = 0;
+    for (const [d, p] of dist) {
+      const ok = result==="win"?d>0:result==="draw"?d===0:d<0;
+      if (ok) { out.set(d,p); tot += p; }
+    }
+    if (!tot) return new Map();
+    for (const [d,p] of out) out.set(d, p/tot);
+    return out;
+  }
+
+  function condGSDist(lams, result) {
+    const out = new Map(); let tot = 0;
+    for (let i = 0; i <= MAX_G; i++)
+      for (let j = 0; j <= MAX_G; j++) {
+        const d = i-j, p = poisPMF(lams.home,i)*poisPMF(lams.away,j);
+        const ok = result==="win"?d>0:result==="draw"?d===0:d<0;
+        if (ok) { out.set(i,(out.get(i)||0)+p); tot += p; }
+      }
+    if (!tot) return new Map();
+    for (const [g,p] of out) out.set(g, p/tot);
+    return out;
+  }
+
+  function pAbove(stA, stB, wA, wB, lA, lB, h2hFavoursA) {
+    if (!wA || !wB) return null;
+    const pts = { win:3, draw:1, loss:0 };
+    const dA = gdDist(lA), dB = gdDist(lB);
+    let total = 0;
+    for (const ra of ["win","draw","loss"]) {
+      for (const rb of ["win","draw","loss"]) {
+        const jp = wA[ra] * wB[rb];
+        if (jp <= 0) continue;
+        const pA = stA.pts+pts[ra], pB = stB.pts+pts[rb];
+        if (pA > pB) { total += jp; continue; }
+        if (pA < pB) continue;
+        const cA = condGDDist(dA, ra), cB = condGDDist(dB, rb);
+        let aW = 0;
+        for (const [dga, pa] of cA) {
+          const gdA = stA.gd + dga;
+          for (const [dgb, pb] of cB) {
+            const gdB = stB.gd + dgb;
+            if (gdA > gdB) { aW += pa*pb; continue; }
+            if (gdA < gdB) continue;
+            const gsA = condGSDist(lA,ra), gsB = condGSDist(lB,rb);
+            for (const [ga,pga] of gsA) {
+              const fsA = stA.gs + ga;
+              for (const [gb,pgb] of gsB) {
+                const fsB = stB.gs + gb;
+                if (fsA > fsB) aW += pa*pb*pga*pgb;
+                else if (fsA===fsB && h2hFavoursA) aW += pa*pb*pga*pgb;
+              }
+            }
+          }
+        }
+        total += jp * aW;
+      }
+    }
+    return total;
+  }
+
+  // ── RENDER ───────────────────────────────────────────────────────────
+  function render(markets) {
+    if (!markets.length) {
+      setStatus("No markets found for today.", true); return;
+    }
+
+    const groups = byEvent(markets);
+    const K = {
+      wxm: ["wrexham"], bor: ["middlesbrough","boro"],
+      hul: ["hull"],    nor: ["norwich"],
+      der: ["derby"],   shu: ["sheffield united","sheffield utd","sheff utd","sheff u"],
+    };
+
+    const wxmGame = findGame(groups, K.wxm, K.bor);
+    const hulGame = findGame(groups, K.hul, K.nor);
+    const derGame = findGame(groups, K.der, K.shu);
+
+    const wW = wdl(wxmGame, K.wxm);
+    const wH = wdl(hulGame, K.hul);
+    const wD = wdl(derGame, K.der);
+
+    // Match cards
+    const set3 = (pre, w) => {
+      $(pre+"win").textContent  = w ? pct(w.win)  : "—";
+      $(pre+"draw").textContent = w ? pct(w.draw) : "—";
+      $(pre+"loss").textContent = w ? pct(w.loss) : "—";
+    };
+    set3("w-", wW); set3("h-", wH); set3("d-", wD);
+
+    // Back-solve λ from W/D/L
+    const lW = wW ? invertWDL(wW.win, wW.draw, wW.loss) : { home:1.45, away:1.55 };
+    const lH = wH ? invertWDL(wH.win, wH.draw, wH.loss) : { home:1.35, away:1.40 };
+    const lD = wD ? invertWDL(wD.win, wD.draw, wD.loss) : { home:1.50, away:1.05 };
+
+    const pH = pAbove(WREX, HUL, wW, wH, lW, lH, false);
+    const pD = pAbove(WREX, DER, wW, wD, lW, lD, false);
+    const combined = pH !== null && pD !== null ? pH * pD : null;
+
+    $("vs-hul-pct").textContent = pct(pH);
+    setBar("vs-hul-bar", pH);
+    $("vs-der-pct").textContent = pct(pD);
+    setBar("vs-der-bar", pD);
+    $("combined-pct").textContent = pct(combined);
+    setBar("combined-bar", combined);
+
+    if (combined !== null) {
+      $("big-pct").innerHTML = `${pct(combined).replace("%","")}<span class="pct">%</span>`;
+      $("raw").textContent = `Joint prob: ${combined.toFixed(3)}`;
+      $("raw").className = "flat";
+
+      if (firstProb === null) firstProb = combined;
+      const d = combined - firstProb;
+      const dEl = $("delta");
+      if (Math.abs(d) < 0.001) {
+        dEl.textContent = "Δ since load: —"; dEl.className = "flat";
+      } else {
+        dEl.textContent = `Δ since load: ${d>0?"+":"−"}${(Math.abs(d)*100).toFixed(1)} pts`;
+        dEl.className = d > 0 ? "up" : "down";
+      }
+
+      $("statement").innerHTML =
+        `Three Kalshi markets + market-implied Poisson GD model gives Wrexham ` +
+        `<span class="pct-inline">${pct(combined)}</span> ` +
+        `to reach the playoffs — <em>${probWord(combined)}</em>.`;
+      setStatus("");
+    } else {
+      $("big-pct").innerHTML = `— <span class="pct">%</span>`;
+      $("statement").textContent = "Match markets not found yet — check back closer to kick-off.";
+    }
+
+    $("last-updated").textContent =
+      "Updated " + new Date().toLocaleTimeString("en-GB", { hour12: false });
+  }
+
+  // ── FETCH ────────────────────────────────────────────────────────────
+  async function load() {
+    try {
+      const statuses = ["open","closed","settled","determined"];
+      const responses = await Promise.all(
+        statuses.map(s =>
+          fetch(`${PROXY}/trade-api/v2/markets?series_ticker=${SERIES}&status=${s}&min_close_ts=${TODAY_TS}&limit=200`, { cache:"no-store" })
+            .then(r => r.ok ? r.json() : { markets:[] })
+            .catch(() => ({ markets:[] }))
+        )
+      );
+      const seen = new Set();
+      const merged = responses.flatMap(d => d.markets||[]).filter(m => {
+        if (seen.has(m.ticker)) return false;
+        seen.add(m.ticker); return true;
+      });
+      render(merged);
+    } catch (err) {
+      console.error(err);
+      setStatus(`Fetch failed (${err.message}). Retrying…`, true);
+    }
+  }
+
+  load();
+  setInterval(load, POLL_MS);
+})();
+</script>
+</body>
+</html>
